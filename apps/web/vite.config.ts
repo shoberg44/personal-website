@@ -8,4 +8,8 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [svelte()],
+  server: {
+    host: true, // same as --host 0.0.0.0
+    port: 5173,
+  },
 })

@@ -1,0 +1,54 @@
+services:
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - web
+      - api
+    networks:
+      - platform-net
+
+  web:
+    build:
+      context: ./apps/web
+      target: prod
+    networks:
+      - platform-net
+
+  api:
+    build:
+      context: ./services/api
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - platform-net
+
+  db:
+    image: postgres:17-alpine
+    env_file:
+      - ./services/api/.env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - platform-net
+
+volumes:
+  pgdata:
+
+networks:
+  platform-net:
+    name: platform-net
